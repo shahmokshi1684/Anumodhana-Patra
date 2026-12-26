@@ -81,7 +81,7 @@ $('gen').onclick = () => run($('gen'), async () => {
   requestId = requestId || crypto.randomUUID();
   const r = await api('generate', {donor, amount, requestId});
   serial = r.record.serial;
-  await draw(r.record);
+  await draw({...r.record, donor});
   $('result').hidden = false;
   say(r.warning || 'Patra no. ' + serial + ' saved. Download it below.');
   requestId = ''; $('donor').value = $('amount').value = '';
@@ -98,7 +98,7 @@ async function draw(rec) {
     x.fillText(t, cx, cy);
   };
   x.textAlign = 'center';
-  text(rec.amount + '/-', 548, 367, 48, 190);
+  text(String(rec.amount).replace(/[0-9]/g, n => '૦૧૨૩૪૫૬૭૮૯'[n]) + '/-', 548, 367, 48, 190);
   text(rec.donor, 576, 470, 44, 880);
   x.textAlign = 'left';
   text('ક્રમાંક: ' + rec.serial, 115, 735, 22, 320, 500);
