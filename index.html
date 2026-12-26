@@ -124,10 +124,12 @@ $('out').onclick = () => run($('out'), async () => {
 let records = [], makers = [];
 function el(tag, props = {}, ...kids) { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; }
 const pending = r => Math.round((r.amount - (String(r.receiptNo).trim() ? Number(r.received) || 0 : 0)) * 100) / 100;
+// next receipt number: highest plain number used so far, plus 1
+const nextNo = () => String(records.flatMap(x => String(x.receiptNo).split(', ')).filter(n => /^\d+$/.test(n.trim())).reduce((m, n) => Math.max(m, Number(n)), 0) + 1);
 function card(r) {
   const due = pending(r), had = String(r.receiptNo).trim();
   const paid = el('input', {inputMode:'decimal', value:had ? '' : r.received});
-  const no = el('input', {maxLength:30});
+  const no = el('input', {maxLength:30, value:nextNo()});
   const date = el('input', {type:'date'});
   const by = el('select', {}, ...['', ...makers].map(m => el('option', {value:m, textContent:m || 'Select'})));
   const full = el('button', {type:'button', className:'alt', textContent:'Full pending paid (₹' + due + ')', onclick:() => paid.value = due});
