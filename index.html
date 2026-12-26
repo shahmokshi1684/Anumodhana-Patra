@@ -68,7 +68,7 @@ function show(view, name) {
   $('out').hidden = ['home','login','gallery'].includes(view);
   $('galBack').hidden = view === 'home';
   if (view === 'home') { // everyone sees the photos on the front page
-    $('gallery').hidden = false; $('upBox').hidden = true;
+    $('gallery').hidden = false; $('upBox').hidden = !session; // upload box for logged-in users
     loadPhotos().catch(e => say(e.message));
   }
   if (name) $('who').textContent = 'Signed in as ' + name;
