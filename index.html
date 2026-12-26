@@ -102,8 +102,7 @@ async function draw(rec) {
   text(String(rec.amount).replace(/[0-9]/g, n => '૦૧૨૩૪૫૬૭૮૯'[n]) + '/-', 548, 367, 48, 190);
   text(rec.donor, 576, 470, 44, 880);
   x.textAlign = 'left';
-  text('ક્રમાંક: ' + rec.serial, 115, 737, 22, 320);
-  text('તારીખ: ' + rec.date, 115, 768, 22, 320);
+  text('તારીખ: ' + rec.date, 115, 752, 22, 320);
 }
 function save(href, file) { const a = document.createElement('a'); a.href = href; a.download = file; a.click(); }
 $('photo').onclick = () => save($('c').toDataURL('image/jpeg', .95), 'patra-' + serial + '.jpg');
