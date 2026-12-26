@@ -9,7 +9,7 @@
 body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f6e9cf;color:#4a2b0d;font:18px 'Hind Vadodara',sans-serif}
 main{box-sizing:border-box;width:min(520px,calc(100% - 24px));margin:12px 0;padding:24px 20px;text-align:center;background:#fffaf0;border:2px solid #c9a366;outline:1px solid #c9a366;outline-offset:-8px;border-radius:18px;box-shadow:0 10px 30px #6b3f1426}
 header img{width:84px;height:84px;border-radius:50%}h1{font-size:25px;margin:8px 0 0}header p{margin:4px 0;color:#8a6230}
-section{text-align:left}#gbtn{display:flex;justify-content:center}#photos{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}#photos img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px}
+section{text-align:left}#gbtn{display:flex;justify-content:center}#photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:4px}#photos img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px}
 input,button{box-sizing:border-box;width:100%;font:inherit;padding:13px;margin:6px 0;border-radius:10px;border:1px solid #c9a366;background:#fff}
 button{background:#6b3f14;color:#fff;font-weight:600;cursor:pointer}button:disabled{opacity:.5}button.alt{background:none;color:#6b3f14}
 input:focus,button:focus-visible{outline:3px solid #d98b8b}
@@ -23,9 +23,37 @@ article strong{display:block;margin-bottom:8px}
 #close{top:10px;right:10px}#prev{left:6px}#next{right:6px}#photos img{cursor:pointer}
 main.wide{width:100%;min-height:100vh;margin:0;padding:16px 8px;align-self:start;border:0;outline:0;border-radius:0;box-shadow:none}
 main.wide #home button,main.wide #galBack,main.wide #upBox{display:block;max-width:480px;margin-left:auto;margin-right:auto}
-main.wide #home h2{text-align:center}main.wide #photos{grid-template-columns:repeat(auto-fill,minmax(max(95px,18vw),1fr))}
+main.wide #home h2{text-align:center}main.wide #photos{grid-template-columns:repeat(auto-fill,minmax(95px,1fr));max-width:1100px;margin-left:auto;margin-right:auto}
 #dl{position:absolute;top:16px;left:12px;color:#fff;background:#0008;padding:10px 14px;border-radius:10px;text-decoration:none}
 #del{bottom:16px;left:calc(50% - 60px);width:120px!important;font-size:18px!important}
+/* ===== Premium look: maroon, gold and ivory ===== */
+:root{--maroon:#5b1220;--maroon2:#8a2433;--gold:#c8a45d;--ivory:#fffcf5;--ink:#3a1b14}
+body{background:radial-gradient(circle at top,#7d2231,#3b0a14 75%) fixed;color:var(--ink)}
+main{background:var(--ivory);border:1px solid var(--gold);outline:1px solid var(--gold);outline-offset:-7px;border-radius:22px;box-shadow:0 24px 60px #0007;overflow:hidden}
+header{margin:-24px -20px 8px;padding:30px 16px 24px;background:linear-gradient(160deg,var(--maroon2),var(--maroon));border-bottom:3px solid var(--gold)}
+main.wide header{margin:-16px -8px 8px;padding:40px 16px 32px}
+header img{width:92px;height:92px;background:var(--ivory);border:2px solid var(--gold);box-shadow:0 0 0 6px #c8a45d33}
+header h1{color:#f6dfa4;font-size:clamp(28px,5vw,46px);margin-top:14px}
+header p{color:#f3e4cc;letter-spacing:.04em}
+header p::before,header p::after{content:"✦";color:var(--gold);margin:0 12px;font-size:12px}
+main button{border:1px solid var(--gold);border-radius:999px;background:linear-gradient(160deg,var(--maroon2),var(--maroon));color:#fbe9bd;box-shadow:0 6px 16px #5b122030;transition:transform .2s,box-shadow .2s}
+main button:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 10px 22px #5b122045}
+main button.alt{background:transparent;color:var(--maroon);box-shadow:none}
+main input,main select{border:1px solid #dcc591;border-radius:12px;background:#fff}
+main input:focus,main select:focus,main button:focus-visible{outline:3px solid var(--gold)}
+label{font-weight:600;color:var(--maroon)}
+article{background:#fff;border-color:#dcc591;box-shadow:0 8px 24px #5b122014}
+h2{font:700 30px 'Rasa',serif;color:var(--maroon);display:flex;align-items:center;gap:16px;justify-content:center}
+h2::before,h2::after{content:"";height:1px;width:min(120px,18vw);background:linear-gradient(90deg,transparent,var(--gold))}
+h2::after{transform:scaleX(-1)}
+#photos{gap:10px}
+#photos img{border:3px solid #fff;outline:1px solid var(--gold);border-radius:10px;box-shadow:0 4px 12px #3a1b1422;transition:transform .2s}
+#photos img:hover{transform:scale(1.05)}
+/* easy-to-read fonts */
+body{font:18px/1.6 'Noto Sans Gujarati',system-ui,sans-serif}
+header h1,h2{font-family:'Noto Sans Gujarati',system-ui,sans-serif;font-weight:800;line-height:1.5}
+header h1{font-size:clamp(25px,4.5vw,40px)}h2{font-size:26px}header p{letter-spacing:0;font-size:19px}
+@media (prefers-reduced-motion:reduce){main button,#photos img{transition:none}}
 </style></head><body><main>
 <header><img src="icon-192.png?v=2" alt=""><h1>શ્રી જૈન સોસાયટી ખીચડી ઘર</h1><p>માનવ સેવા એ જ પ્રભુ સેવા</p></header>
 <p id="msg" role="status"></p>
@@ -75,7 +103,7 @@ function show(view, name) {
   $('galBack').hidden = view === 'home';
   document.querySelector('main').classList.toggle('wide', view === 'home' || view === 'gallery');
   if (view === 'home') { // everyone sees the photos on the front page
-    $('gallery').hidden = false; $('upBox').hidden = !session; // upload box for logged-in users
+    $('gallery').hidden = false; $('upBox').hidden = true; // uploading is only on the logged-in page
     loadPhotos().catch(e => say(e.message));
   }
   if (name) $('who').textContent = 'Signed in as ' + name;
