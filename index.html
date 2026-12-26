@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Anumodan Patra</title>
+<title>JSK</title>
 <link rel="manifest" href="manifest.json"><meta name="theme-color" content="#6b3f14">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@500;800&family=Hind+Vadodara:wght@400;600&family=Rasa:wght@700&display=swap" rel="stylesheet">
@@ -9,7 +9,7 @@
 body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f6e9cf;color:#4a2b0d;font:18px 'Hind Vadodara',sans-serif}
 main{box-sizing:border-box;width:min(520px,calc(100% - 24px));margin:12px 0;padding:24px 20px;text-align:center;background:#fffaf0;border:2px solid #c9a366;outline:1px solid #c9a366;outline-offset:-8px;border-radius:18px;box-shadow:0 10px 30px #6b3f1426}
 header img{width:84px;height:84px;border-radius:50%}h1{font-size:25px;margin:8px 0 0}header p{margin:4px 0;color:#8a6230}
-section{text-align:left}#login,#gbtn{display:flex;justify-content:center}
+section{text-align:left}#gbtn{display:flex;justify-content:center}#photos img{width:100%;border-radius:10px;margin-top:10px}
 input,button{box-sizing:border-box;width:100%;font:inherit;padding:13px;margin:6px 0;border-radius:10px;border:1px solid #c9a366;background:#fff}
 button{background:#6b3f14;color:#fff;font-weight:600;cursor:pointer}button:disabled{opacity:.5}button.alt{background:none;color:#6b3f14}
 input:focus,button:focus-visible{outline:3px solid #d98b8b}
@@ -21,15 +21,19 @@ article strong{display:block;margin-bottom:8px}
 </style></head><body><main>
 <header><img src="icon-192.png?v=2" alt=""><h1>શ્રી જૈન સોસાયટી ખીચડી ઘર</h1><p>માનવ સેવા એ જ પ્રભુ સેવા</p></header>
 <p id="msg" role="status"></p>
-<section id="login" hidden><div id="gbtn"></div></section>
+<section id="home" hidden><button id="goLogin">Login</button><button id="goGallery" class="alt">Our Gallery</button></section>
+<section id="login" hidden><div id="gbtn"></div><button id="loginBack" class="alt">Back</button></section>
+<section id="gallery" hidden><button id="galBack" class="alt">Back</button>
+<label id="upBox" hidden>Upload photos<input id="files" type="file" accept="image/*" multiple></label>
+<div id="photos"></div></section>
 <section id="nameBox" hidden><label>Your name<input id="myName" maxlength="60"></label><button id="saveName">Save name</button></section>
 <section id="app" hidden>
 <p id="who"></p>
-<label>Amount (₹)<input id="amount" inputmode="decimal" maxlength="20"></label>
-<label>Donor name<input id="donor" maxlength="60"></label>
-<button id="gen">Generate Patra</button>
-<button id="openRec" class="alt">Records</button>
-<a id="excel" target="_blank" rel="noopener" hidden><button type="button" class="alt">Open Excel</button></a>
+<label>રકમ (₹)<input id="amount" inputmode="decimal" maxlength="20"></label>
+<label>દાતાશ્રી<input id="donor" maxlength="60"></label>
+<button id="gen">અનુમોદના પત્ર</button>
+<button id="openRec" class="alt">Receipt</button>
+<a id="excel" target="_blank" rel="noopener" hidden><button type="button" class="alt">Records</button></a>
 <div id="result" hidden><canvas id="c" width="1152" height="864"></canvas>
 <button id="photo">Download photo</button></div>
 </section>
@@ -55,14 +59,14 @@ async function api(action, data = {}) {
   return r;
 }
 function show(view, name) {
-  ['login','nameBox','app','records'].forEach(i => $(i).hidden = i !== view);
-  $('out').hidden = view === 'login';
+  ['home','login','nameBox','app','records','gallery'].forEach(i => $(i).hidden = i !== view);
+  $('out').hidden = ['home','login','gallery'].includes(view);
   if (name) $('who').textContent = 'Signed in as ' + name;
   if (view === 'app') api('sheet').then(r => { $('excel').href = r.url; $('excel').hidden = false; }).catch(e => say(e.message));
 }
 function forget() {
   localStorage.removeItem('session'); session = null; $('result').hidden = true;
-  show('login'); googleButton();
+  show('home');
 }
 function googleButton() {
   if (!window.google) return setTimeout(googleButton, 200);
@@ -158,10 +162,37 @@ $('openRec').onclick = () => run($('openRec'), async () => {
   records = r.records; makers = r.makers; $('search').value = ''; render(); say(''); show('records');
 });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
-(async () => {
-  if (!session) return forget();
-  say('Loading…');
-  try { const r = await api('me'); say(''); show(r.name ? 'app' : 'nameBox', r.name); }
-  catch (e) { say(e.message + (session ? ' Reload to retry.' : '')); }
-})();
+$('goLogin').onclick = async () => {
+  say('');
+  if (session) {
+    say('Loading…');
+    try { const r = await api('me'); say(''); return show(r.name ? 'app' : 'nameBox', r.name); }
+    catch (e) { say(e.message); if (session) return; }
+  }
+  show('login'); $('gbtn').replaceChildren(); googleButton();
+};
+$('loginBack').onclick = $('galBack').onclick = () => { say(''); show('home'); };
+async function loadPhotos() {
+  const r = await api('photos');
+  $('photos').replaceChildren(...r.ids.map(id => el('img', {loading:'lazy', alt:'Gallery photo', src:'https://drive.google.com/thumbnail?id=' + id + '&sz=w1000'})));
+  say(r.ids.length ? '' : 'No photos yet');
+}
+$('goGallery').onclick = () => { show('gallery'); $('upBox').hidden = !session; run($('goGallery'), loadPhotos); };
+// makes the photo smaller before upload
+async function shrink(file) {
+  const img = await createImageBitmap(file), k = Math.min(1, 1600 / Math.max(img.width, img.height));
+  const c = el('canvas', {width:Math.round(img.width * k), height:Math.round(img.height * k)});
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', .85).split(',')[1];
+}
+$('files').onchange = () => run($('files'), async () => {
+  const list = [...$('files').files];
+  for (let i = 0; i < list.length; i++) {
+    say('Uploading ' + (i + 1) + ' of ' + list.length + '…');
+    await api('upload', {image:await shrink(list[i])});
+  }
+  $('files').value = '';
+  await loadPhotos();
+});
+show('home');
 </script></body></html>
