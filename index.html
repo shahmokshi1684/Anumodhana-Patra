@@ -18,10 +18,13 @@ h1{font-family:'Rasa',serif;font-weight:700;font-size:32px;line-height:1.3}
 select{width:100%;font:inherit;padding:13px;margin:6px 0;border-radius:10px;border:1px solid #c9a366;background:#fff}
 article{border:1px solid #c9a366;border-radius:12px;padding:12px;margin:12px 0}
 article strong{display:block;margin-bottom:8px}
+#viewer{position:fixed;inset:0;background:#000;z-index:5;display:flex;align-items:center;justify-content:center}
+#big{max-width:100%;max-height:100%}#viewer button{position:absolute;width:52px;background:#0008;border:0;font-size:26px}
+#close{top:10px;right:10px}#prev{left:6px}#next{right:6px}#photos img{cursor:pointer}
 </style></head><body><main>
 <header><img src="icon-192.png?v=2" alt=""><h1>શ્રી જૈન સોસાયટી ખીચડી ઘર</h1><p>માનવ સેવા એ જ પ્રભુ સેવા</p></header>
 <p id="msg" role="status"></p>
-<section id="home" hidden><button id="goLogin">Login</button><button id="goGallery" class="alt">Our Gallery</button></section>
+<section id="home" hidden><button id="goLogin">Login</button><h2>Our Gallery</h2></section>
 <section id="login" hidden><div id="gbtn"></div><button id="loginBack" class="alt">Back</button></section>
 <section id="gallery" hidden><button id="galBack" class="alt">Back</button>
 <label id="upBox" hidden>Upload photos<input id="files" type="file" accept="image/*" multiple></label>
@@ -34,12 +37,14 @@ article strong{display:block;margin-bottom:8px}
 <button id="gen">અનુમોદના પત્ર</button>
 <button id="openRec" class="alt">Receipt</button>
 <a id="excel" target="_blank" rel="noopener" hidden><button type="button" class="alt">Records</button></a>
+<button id="appGallery" class="alt">Upload photos</button>
 <div id="result" hidden><canvas id="c" width="1152" height="864"></canvas>
 <button id="photo">Download photo</button></div>
 </section>
 <section id="records" hidden><button id="back" class="alt">Back</button><input id="search" type="search" placeholder="Search donor name" aria-label="Search donor name"><div id="list"></div></section>
 <button id="out" class="alt" hidden>Log out</button>
 </main>
+<div id="viewer" hidden><img id="big" alt="Photo"><button id="close">✕</button><button id="prev">‹</button><button id="next">›</button></div>
 <script>
 // ===== EDIT THESE TWO =====
 const API = 'https://script.google.com/macros/s/AKfycbxX4cI14XBM2xcoN2tq2StIbF1iQOOgaZbNFTefHMRYnpIqs-83TWg8DpsKBqSBnHDI/exec';
@@ -61,6 +66,11 @@ async function api(action, data = {}) {
 function show(view, name) {
   ['home','login','nameBox','app','records','gallery'].forEach(i => $(i).hidden = i !== view);
   $('out').hidden = ['home','login','gallery'].includes(view);
+  $('galBack').hidden = view === 'home';
+  if (view === 'home') { // everyone sees the photos on the front page
+    $('gallery').hidden = false; $('upBox').hidden = true;
+    loadPhotos().catch(e => say(e.message));
+  }
   if (name) $('who').textContent = 'Signed in as ' + name;
   if (view === 'app') api('sheet').then(r => { $('excel').href = r.url; $('excel').hidden = false; }).catch(e => say(e.message));
 }
@@ -173,13 +183,27 @@ $('goLogin').onclick = async () => {
   }
   show('login'); $('gbtn').replaceChildren(); googleButton();
 };
-$('loginBack').onclick = $('galBack').onclick = () => { say(''); show('home'); };
+let fromApp = false;
+$('loginBack').onclick = () => { say(''); show('home'); };
+$('galBack').onclick = () => { say(''); show(fromApp && session ? 'app' : 'home'); };
+let photoIds = [], at = 0;
+const thumb = (id, w) => 'https://drive.google.com/thumbnail?id=' + id + '&sz=w' + w;
+// full screen viewer inside the app
+function view(i) { at = (i + photoIds.length) % photoIds.length; $('big').src = thumb(photoIds[at], 1600); $('viewer').hidden = false; }
+$('close').onclick = () => $('viewer').hidden = true;
+$('prev').onclick = () => view(at - 1);
+$('next').onclick = () => view(at + 1);
+let startX = 0;
+$('viewer').ontouchstart = e => startX = e.touches[0].clientX;
+$('viewer').ontouchend = e => { const d = e.changedTouches[0].clientX - startX; if (Math.abs(d) > 50) view(at + (d < 0 ? 1 : -1)); };
 async function loadPhotos() {
   const r = await api('photos');
-  $('photos').replaceChildren(...r.ids.map(id => el('a', {target:'_blank', rel:'noopener', href:'https://drive.google.com/file/d/' + id + '/view'}, el('img', {loading:'lazy', alt:'Gallery photo', src:'https://drive.google.com/thumbnail?id=' + id + '&sz=w1000'}))));
+  photoIds = r.ids;
+  $('photos').replaceChildren(...r.ids.map((id, i) => el('img', {loading:'lazy', alt:'Gallery photo', src:thumb(id, 400), onclick:() => view(i)})));
   say(r.ids.length ? '' : 'No photos yet');
 }
-$('goGallery').onclick = () => { show('gallery'); $('upBox').hidden = !session; run($('goGallery'), loadPhotos); };
+function openGallery(button, inside) { fromApp = inside; show('gallery'); $('upBox').hidden = !session; run(button, loadPhotos); }
+$('appGallery').onclick = () => openGallery($('appGallery'), true);
 // makes the photo smaller before upload
 async function shrink(file) {
   const img = await createImageBitmap(file), k = Math.min(1, 1600 / Math.max(img.width, img.height));
