@@ -21,17 +21,19 @@ article strong{display:block;margin-bottom:8px}
 #viewer{position:fixed;inset:0;background:#000;z-index:5;display:flex;align-items:center;justify-content:center}
 #big{max-width:100%;max-height:100%}#viewer button{position:absolute;width:52px;background:#0008;border:0;font-size:26px}
 #close{top:10px;right:10px}#prev{left:6px}#next{right:6px}#photos img{cursor:pointer}
-main.wide{width:calc(100% - 12px);min-height:calc(100vh - 12px);margin:6px 0;padding:16px 12px;align-self:start}
+main.wide{width:100%;min-height:100vh;margin:0;padding:16px 8px;align-self:start;border:0;outline:0;border-radius:0;box-shadow:none}
 main.wide #home button,main.wide #galBack,main.wide #upBox{display:block;max-width:480px;margin-left:auto;margin-right:auto}
 main.wide #home h2{text-align:center}main.wide #photos{grid-template-columns:repeat(auto-fill,minmax(max(95px,18vw),1fr))}
+#dl{position:absolute;top:16px;left:12px;color:#fff;background:#0008;padding:10px 14px;border-radius:10px;text-decoration:none}
 #del{bottom:16px;left:calc(50% - 60px);width:120px!important;font-size:18px!important}
 </style></head><body><main>
 <header><img src="icon-192.png?v=2" alt=""><h1>શ્રી જૈન સોસાયટી ખીચડી ઘર</h1><p>માનવ સેવા એ જ પ્રભુ સેવા</p></header>
 <p id="msg" role="status"></p>
 <section id="home" hidden><button id="goLogin">Login</button><h2>Our Gallery</h2></section>
-<section id="login" hidden><div id="gbtn"></div><button id="loginBack" class="alt">Back</button></section>
+<section id="login" hidden><p style="text-align:center">Login to JSK</p><div id="gbtn"></div><button id="loginBack" class="alt">Back</button></section>
 <section id="gallery" hidden><button id="galBack" class="alt">Back</button>
 <label id="upBox" hidden>Upload photos<input id="files" type="file" accept="image/*" multiple></label>
+<p id="delHint" hidden style="text-align:center">To delete, tap a photo, then tap Delete.</p>
 <div id="photos"></div></section>
 <section id="nameBox" hidden><label>Your name<input id="myName" maxlength="60"></label><button id="saveName">Save name</button></section>
 <section id="app" hidden>
@@ -48,7 +50,7 @@ main.wide #home h2{text-align:center}main.wide #photos{grid-template-columns:rep
 <section id="records" hidden><button id="back" class="alt">Back</button><input id="search" type="search" placeholder="Search donor name" aria-label="Search donor name"><div id="list"></div></section>
 <button id="out" class="alt" hidden>Log out</button>
 </main>
-<div id="viewer" hidden><img id="big" alt="Photo" referrerpolicy="no-referrer"><button id="close">✕</button><button id="prev">‹</button><button id="next">›</button><button id="del" hidden>Delete</button></div>
+<div id="viewer" hidden><img id="big" alt="Photo" referrerpolicy="no-referrer"><button id="close">✕</button><button id="prev">‹</button><button id="next">›</button><a id="dl" rel="noopener">⬇ Download</a><button id="del" hidden>Delete</button></div>
 <script>
 // ===== EDIT THESE TWO =====
 const API = 'https://script.google.com/macros/s/AKfycbxX4cI14XBM2xcoN2tq2StIbF1iQOOgaZbNFTefHMRYnpIqs-83TWg8DpsKBqSBnHDI/exec';
@@ -93,7 +95,7 @@ function googleButton() {
       say(''); show(r.name ? 'app' : 'nameBox', r.name);
     } catch (e) { say(e.message); }
   }});
-  google.accounts.id.renderButton($('gbtn'), {size:'large', width:280});
+  google.accounts.id.renderButton($('gbtn'), {size:'medium', width:280, text:'signin_with', shape:'pill'});
 }
 async function run(button, task) {
   button.disabled = true; say('Please wait…');
@@ -194,7 +196,7 @@ $('galBack').onclick = () => { say(''); show(fromApp && session ? 'app' : 'home'
 let photoIds = [], at = 0;
 const thumb = (id, w) => 'https://lh3.googleusercontent.com/d/' + id + '=w' + w;
 // full screen viewer inside the app
-function view(i) { $('del').textContent = 'Delete'; at = (i + photoIds.length) % photoIds.length; $('big').src = thumb(photoIds[at], 1600); $('viewer').hidden = false; }
+function view(i) { $('del').textContent = 'Delete'; at = (i + photoIds.length) % photoIds.length; $('big').src = thumb(photoIds[at], 1600); $('dl').href = 'https://drive.google.com/uc?export=download&id=' + photoIds[at]; $('viewer').hidden = false; }
 $('del').onclick = async () => {
   if ($('del').textContent === 'Delete') return $('del').textContent = 'Confirm?';
   $('del').disabled = true;
@@ -211,7 +213,7 @@ $('viewer').ontouchend = e => { const d = e.changedTouches[0].clientX - startX; 
 async function loadPhotos() {
   const r = await api('photos');
   photoIds = r.ids;
-  $('del').hidden = !r.admin;
+  $('del').hidden = $('delHint').hidden = !r.admin;
   $('photos').replaceChildren(...r.ids.map((id, i) => el('img', {referrerPolicy:'no-referrer', loading:'lazy', alt:'Gallery photo', src:thumb(id, 400), onclick:() => view(i)})));
   say(r.ids.length ? '' : 'No photos yet');
 }
