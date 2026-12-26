@@ -1,0 +1,125 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Anumodan Patra</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#6b3f14">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@500;800&display=swap" rel="stylesheet">
+<script src="https://accounts.google.com/gsi/client" async></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+body{margin:0;background:#fbf3e2;color:#4a2b0d;font:17px 'Noto Sans Gujarati',sans-serif}
+main{max-width:520px;margin:auto;padding:16px}h1{font-size:24px;text-align:center}
+input,button{box-sizing:border-box;width:100%;font:inherit;padding:13px;margin:6px 0;border-radius:8px;border:1px solid #b8935a}
+button{background:#6b3f14;color:#fff}button:disabled{opacity:.5}button.alt{background:none;color:#6b3f14}
+canvas{width:100%;margin-top:12px}[hidden]{display:none}#msg{text-align:center;min-height:24px}
+</style></head><body><main>
+<h1>શ્રી જૈન સોસાયટી ખીચડી ઘર</h1>
+<p id="msg" role="status"></p>
+<section id="login" hidden><div id="gbtn"></div></section>
+<section id="nameBox" hidden><label>Your name<input id="myName" maxlength="60"></label><button id="saveName">Save name</button></section>
+<section id="app" hidden>
+<p id="who"></p>
+<label>Donor name<input id="donor" maxlength="60"></label>
+<label>Amount (₹)<input id="amount" type="number" inputmode="decimal" min="1"></label>
+<button id="gen">Generate Patra</button>
+<div id="result" hidden><canvas id="c" width="1152" height="864"></canvas>
+<button id="pdf">Download PDF</button><button id="photo">Download photo</button></div>
+</section>
+<button id="out" class="alt" hidden>Log out</button>
+</main>
+<script>
+// ===== EDIT THESE TWO =====
+const API = 'https://script.google.com/macros/s/AKfycbxX4cI14XBM2xcoN2tq2StIbF1iQOOgaZbNFTefHMRYnpIqs-83TWg8DpsKBqSBnHDI/exec';
+const CLIENT_ID = '46974129119-c2gkcuupm53dhs65th922fr5mqghi0uj.apps.googleusercontent.com';
+// ==========================
+const $ = id => document.getElementById(id);
+let session = localStorage.getItem('session'), requestId = '', serial = 0;
+const say = t => $('msg').textContent = t;
+async function api(action, data = {}) {
+  let r;
+  try { r = await (await fetch(API, {method:'POST', body:JSON.stringify({action, session, ...data})})).json(); }
+  catch { throw new Error('No connection. Check internet and try again.'); }
+  if (!r.ok) {
+    if (r.error === 'LOGIN_REQUIRED') { forget(); throw new Error('Please sign in again'); }
+    throw new Error(r.error);
+  }
+  return r;
+}
+function show(view, name) {
+  ['login','nameBox','app'].forEach(i => $(i).hidden = i !== view);
+  $('out').hidden = view === 'login';
+  if (name) $('who').textContent = 'Signed in as ' + name;
+}
+function forget() {
+  localStorage.removeItem('session'); session = null; $('result').hidden = true;
+  show('login'); googleButton();
+}
+function googleButton() {
+  if (!window.google) return setTimeout(googleButton, 200);
+  google.accounts.id.initialize({client_id:CLIENT_ID, callback:async res => {
+    say('Checking account…');
+    try {
+      const r = await api('login', {idToken:res.credential});
+      localStorage.setItem('session', session = r.session);
+      say(''); show(r.name ? 'app' : 'nameBox', r.name);
+    } catch (e) { say(e.message); }
+  }});
+  google.accounts.id.renderButton($('gbtn'), {size:'large', width:280});
+}
+async function run(button, task) {
+  button.disabled = true; say('Please wait…');
+  try { await task(); } catch (e) { say(e.message); }
+  button.disabled = false;
+}
+$('saveName').onclick = () => run($('saveName'), async () => {
+  const r = await api('saveName', {name:$('myName').value}); say(''); show('app', r.name);
+});
+$('donor').oninput = $('amount').oninput = () => requestId = '';
+$('gen').onclick = () => run($('gen'), async () => {
+  const donor = $('donor').value.trim(), amount = $('amount').value;
+  if (donor.length < 2 || !(amount > 0)) throw new Error('Enter donor name and amount');
+  requestId = requestId || crypto.randomUUID();
+  const r = await api('generate', {donor, amount, requestId});
+  serial = r.record.serial;
+  await draw(r.record);
+  $('result').hidden = false;
+  say(r.warning || 'Patra no. ' + serial + ' saved. Download it below.');
+  requestId = ''; $('donor').value = $('amount').value = '';
+});
+async function draw(rec) {
+  const img = new Image(); img.src = 'template.jpg'; await img.decode();
+  await Promise.all([500,800].map(w => document.fonts.load(w + ' 40px "Noto Sans Gujarati"', 'અ')));
+  const x = $('c').getContext('2d');
+  x.drawImage(img, 0, 0, 1152, 864);
+  x.fillStyle = '#54300f'; x.textBaseline = 'middle';
+  const text = (t, cx, cy, size, max, weight = 800) => {
+    do x.font = weight + ' ' + size + 'px "Noto Sans Gujarati", sans-serif';
+    while (x.measureText(t).width > max && --size > 12);
+    x.fillText(t, cx, cy);
+  };
+  x.textAlign = 'center';
+  text(rec.amount + '/-', 548, 367, 48, 190);
+  text(rec.donor, 576, 470, 44, 880);
+  x.textAlign = 'left';
+  text('ક્રમાંક: ' + rec.serial, 115, 735, 22, 320, 500);
+  text('તારીખ: ' + rec.date, 115, 772, 22, 320, 500);
+}
+function save(href, file) { const a = document.createElement('a'); a.href = href; a.download = file; a.click(); }
+$('photo').onclick = () => save($('c').toDataURL('image/jpeg', .95), 'patra-' + serial + '.jpg');
+$('pdf').onclick = () => {
+  if (!window.jspdf) return say('PDF tool did not load. Reload with internet on.');
+  const d = new jspdf.jsPDF({orientation:'landscape', unit:'px', format:[1152,864], hotfixes:['px_scaling']});
+  d.addImage($('c').toDataURL('image/jpeg', .95), 'JPEG', 0, 0, 1152, 864);
+  d.save('patra-' + serial + '.pdf');
+};
+$('out').onclick = () => run($('out'), async () => {
+  await api('logout'); window.google?.accounts.id.disableAutoSelect(); forget(); say('Logged out');
+});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+(async () => {
+  if (!session) return forget();
+  say('Loading…');
+  try { const r = await api('me'); say(''); show(r.name ? 'app' : 'nameBox', r.name); }
+  catch (e) { say(e.message + (session ? ' Reload to retry.' : '')); }
+})();
+</script></body></html>
