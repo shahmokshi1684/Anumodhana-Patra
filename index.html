@@ -32,7 +32,7 @@ article{border:1px solid #c9a366;border-radius:12px;padding:12px;margin:12px 0}
 <div id="result" hidden><canvas id="c" width="1152" height="864"></canvas>
 <button id="photo">Download photo</button></div>
 </section>
-<section id="records" hidden><button id="back" class="alt">Back</button><input id="search" type="search" placeholder="Search donor name" aria-label="Search donor name"><div id="list"></div></section>
+<section id="records" hidden><button id="back" class="alt">Back</button><input id="search" type="search" placeholder="Search donor name" aria-label="Search donor name"><select id="pick" aria-label="Choose a receipt"></select><div id="list"></div></section>
 <button id="out" class="alt" hidden>Log out</button>
 </main>
 <script>
@@ -142,9 +142,15 @@ function card(r) {
 function render() {
   const q = $('search').value.trim().toLowerCase();
   const found = records.filter(r => String(r.name).toLowerCase().includes(q));
-  $('list').replaceChildren(...found.map(card));
-  if (!found.length) $('list').textContent = 'No records found';
+  $('pick').replaceChildren(el('option', {value:'', textContent:found.length ? 'Select a receipt' : 'No records found'}),
+    ...found.map(r => el('option', {value:r.serial, textContent:r.serial + '. ' + r.name + ', ₹' + r.amount})));
+  $('list').replaceChildren();
 }
+$('pick').onchange = () => {
+  const r = records.find(x => String(x.serial) === $('pick').value);
+  say('');
+  $('list').replaceChildren(...(r ? [card(r)] : []));
+};
 $('search').oninput = render;
 $('back').onclick = () => { say(''); show('app'); };
 $('openRec').onclick = () => run($('openRec'), async () => {
