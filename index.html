@@ -54,6 +54,10 @@ body{font:18px/1.6 'Noto Sans Gujarati',system-ui,sans-serif}
 header h1,h2{font-family:'Noto Sans Gujarati',system-ui,sans-serif;font-weight:800;line-height:1.5}
 header h1{font-size:clamp(25px,4.5vw,40px)}h2{font-size:26px}header p{letter-spacing:0;font-size:19px}
 @media (prefers-reduced-motion:reduce){main button,#photos img{transition:none}}
+#photos div{position:relative}#photos img{aspect-ratio:1;width:100%;object-fit:cover}
+#photos div button.x{position:absolute;top:4px;right:4px;width:30px;height:30px;margin:0;padding:0;border-radius:50%;font:700 15px/1 sans-serif;background:#000a;color:#fff;border:1px solid #fff}
+#photos.selecting button.x{display:none}#photos .picked img{outline:4px solid #d11;opacity:.6}
+#bar{display:flex;gap:8px;max-width:480px;margin:0 auto 10px}
 </style></head><body><main>
 <header><img src="icon-192.png?v=2" alt=""><h1>શ્રી જૈન સોસાયટી ખીચડી ઘર</h1><p>માનવ સેવા એ જ પ્રભુ સેવા</p></header>
 <p id="msg" role="status"></p>
@@ -61,7 +65,8 @@ header h1{font-size:clamp(25px,4.5vw,40px)}h2{font-size:26px}header p{letter-spa
 <section id="login" hidden><p style="text-align:center">Login to JSK</p><div id="gbtn"></div><button id="loginBack" class="alt">Back</button></section>
 <section id="gallery" hidden><button id="galBack" class="alt">Back</button>
 <label id="upBox" hidden>Upload photos<input id="files" type="file" accept="image/*" multiple></label>
-<p id="delHint" hidden style="text-align:center">To delete, tap a photo, then tap Delete.</p>
+<p id="delHint" hidden style="text-align:center">Tap ✕ to delete a photo, or use Select photos to delete many.</p>
+<div id="bar" hidden><button id="sel" class="alt">Select photos</button><button id="delSel" hidden></button></div>
 <div id="photos"></div></section>
 <section id="nameBox" hidden><label>Your name<input id="myName" maxlength="60"></label><button id="saveName">Save name</button></section>
 <section id="app" hidden>
@@ -224,25 +229,47 @@ $('galBack').onclick = () => { say(''); show(fromApp && session ? 'app' : 'home'
 let photoIds = [], at = 0;
 const thumb = (id, w) => 'https://lh3.googleusercontent.com/d/' + id + '=w' + w;
 // full screen viewer inside the app
-function view(i) { $('del').textContent = 'Delete'; at = (i + photoIds.length) % photoIds.length; $('big').src = thumb(photoIds[at], 1600); $('dl').href = 'https://drive.google.com/uc?export=download&id=' + photoIds[at]; $('viewer').hidden = false; }
-$('del').onclick = async () => {
-  if ($('del').textContent === 'Delete') return $('del').textContent = 'Confirm?';
-  $('del').disabled = true;
-  try { await api('deletePhoto', {id:photoIds[at]}); $('viewer').hidden = true; await loadPhotos(); }
-  catch (e) { $('viewer').hidden = true; say(e.message); }
-  $('del').disabled = false; $('del').textContent = 'Delete';
-};
+function view(i) {  at = (i + photoIds.length) % photoIds.length; $('big').src = thumb(photoIds[at], 1600); $('dl').href = 'https://drive.google.com/uc?export=download&id=' + photoIds[at]; $('viewer').hidden = false; }
+$('del').onclick = async () => { if (await removePhotos([photoIds[at]])) $('viewer').hidden = true; };
+$('sel').onclick = () => { selecting = !selecting; picked.clear(); document.querySelectorAll('.picked').forEach(x => x.classList.remove('picked')); updateBar(); };
+$('delSel').onclick = () => removePhotos([...picked]);
 $('close').onclick = () => $('viewer').hidden = true;
 $('prev').onclick = () => view(at - 1);
 $('next').onclick = () => view(at + 1);
 let startX = 0;
 $('viewer').ontouchstart = e => startX = e.touches[0].clientX;
 $('viewer').ontouchend = e => { const d = e.changedTouches[0].clientX - startX; if (Math.abs(d) > 50) view(at + (d < 0 ? 1 : -1)); };
+let admin = false, selecting = false;
+const picked = new Set();
+function updateBar() {
+  $('bar').hidden = !admin;
+  $('sel').textContent = selecting ? 'Cancel' : 'Select photos';
+  $('delSel').hidden = !selecting;
+  $('delSel').disabled = !picked.size;
+  $('delSel').textContent = 'Delete selected (' + picked.size + ')';
+  $('photos').classList.toggle('selecting', selecting);
+}
+async function removePhotos(ids) {
+  if (!ids.length || !confirm(ids.length === 1 ? 'Delete this photo?' : 'Delete ' + ids.length + ' photos?')) return false;
+  let done = 0;
+  try { for (const id of ids) { say('Deleting ' + (done + 1) + ' of ' + ids.length + '…'); await api('deletePhoto', {id}); done++; } }
+  catch (e) { alert(done + ' deleted. ' + e.message); }
+  selecting = false;
+  await loadPhotos().catch(e => say(e.message));
+  if (done === ids.length) alert(done === 1 ? 'Photo deleted' : done + ' photos deleted');
+  return true;
+}
 async function loadPhotos() {
   const r = await api('photos');
   photoIds = r.ids;
   $('del').hidden = $('delHint').hidden = !r.admin;
-  $('photos').replaceChildren(...r.ids.map((id, i) => el('img', {referrerPolicy:'no-referrer', loading:'lazy', alt:'Gallery photo', src:thumb(id, 400), onclick:() => view(i)})));
+  picked.clear(); admin = r.admin; updateBar();
+  $('photos').replaceChildren(...r.ids.map((id, i) => {
+    const box = el('div', {}, el('img', {referrerPolicy:'no-referrer', loading:'lazy', alt:'Gallery photo', src:thumb(id, 400),
+      onclick:() => { if (!selecting) return view(i); picked.has(id) ? picked.delete(id) : picked.add(id); box.classList.toggle('picked'); updateBar(); }}));
+    if (admin) box.append(el('button', {type:'button', className:'x', textContent:'✕', title:'Delete photo', onclick:() => removePhotos([id])}));
+    return box;
+  }));
   say(r.ids.length ? '' : 'No photos yet');
 }
 function openGallery(button, inside) { fromApp = inside; show('gallery'); $('upBox').hidden = !session; run(button, loadPhotos); }
