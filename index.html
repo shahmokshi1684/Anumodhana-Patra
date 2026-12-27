@@ -25,7 +25,7 @@ main.wide{width:100%;min-height:100vh;margin:0;padding:16px 8px;align-self:start
 main.wide #home button,main.wide #galBack,main.wide #upBox{display:block;max-width:480px;margin-left:auto;margin-right:auto}
 main.wide #home h2{text-align:center}main.wide #photos{grid-template-columns:repeat(auto-fill,minmax(95px,1fr));max-width:1100px;margin-left:auto;margin-right:auto}
 #dl{position:absolute;top:16px;left:12px;color:#fff;background:#0008;padding:10px 14px;border-radius:10px;text-decoration:none}
-#del{bottom:16px;left:calc(50% - 60px);width:120px!important;font-size:18px!important}
+#del{top:10px;right:72px;font-size:22px!important}
 /* ===== Premium look: maroon, gold and ivory ===== */
 :root{--maroon:#5b1220;--maroon2:#8a2433;--gold:#c8a45d;--ivory:#fffcf5;--ink:#3a1b14}
 body{background:radial-gradient(circle at top,#7d2231,#3b0a14 75%) fixed;color:var(--ink)}
@@ -57,6 +57,7 @@ header h1{font-size:clamp(25px,4.5vw,40px)}h2{font-size:26px}header p{letter-spa
 #photos div{position:relative}#photos img{aspect-ratio:1;width:100%;object-fit:cover}
 #photos div button.x{position:absolute;top:4px;right:4px;width:30px;height:30px;margin:0;padding:0;border-radius:50%;font:700 15px/1 sans-serif;background:#000a;color:#fff;border:1px solid #fff}
 #photos.selecting button.x{display:none}#photos .picked img{outline:4px solid #d11;opacity:.6}
+#photos img{-webkit-touch-callout:none;user-select:none}#upBox button{width:100%}
 #bar{display:flex;gap:8px;max-width:480px;margin:0 auto 10px}
 </style></head><body><main>
 <header><img src="icon-192.png?v=2" alt=""><h1>શ્રી જૈન સોસાયટી ખીચડી ઘર</h1><p>માનવ સેવા એ જ પ્રભુ સેવા</p></header>
@@ -64,9 +65,8 @@ header h1{font-size:clamp(25px,4.5vw,40px)}h2{font-size:26px}header p{letter-spa
 <section id="home" hidden><button id="goLogin">Login</button><h2>Our Gallery</h2></section>
 <section id="login" hidden><p style="text-align:center">Login to JSK</p><div id="gbtn"></div><button id="loginBack" class="alt">Back</button></section>
 <section id="gallery" hidden><button id="galBack" class="alt">Back</button>
-<label id="upBox" hidden>Upload photos<input id="files" type="file" accept="image/*" multiple></label>
-<p id="delHint" hidden style="text-align:center">Tap ✕ to delete a photo, or use Select photos to delete many.</p>
-<div id="bar" hidden><button id="sel" class="alt">Select photos</button><button id="delSel" hidden></button></div>
+<div id="upBox" hidden><button id="addPhotos">Photos</button><input id="files" type="file" accept="image/*" multiple hidden></div>
+<div id="bar" hidden><button id="sel" class="alt">Cancel</button><button id="delSel"></button></div>
 <div id="photos"></div></section>
 <section id="nameBox" hidden><label>Your name<input id="myName" maxlength="60"></label><button id="saveName">Save name</button></section>
 <section id="app" hidden>
@@ -76,14 +76,14 @@ header h1{font-size:clamp(25px,4.5vw,40px)}h2{font-size:26px}header p{letter-spa
 <button id="gen">અનુમોદના પત્ર</button>
 <button id="openRec" class="alt">Receipt</button>
 <a id="excel" target="_blank" rel="noopener" hidden><button type="button" class="alt">Records</button></a>
-<button id="appGallery" class="alt">Upload photos</button>
+<button id="appGallery" class="alt">Photos</button>
 <div id="result" hidden><canvas id="c" width="1152" height="864"></canvas>
 <button id="photo">Download photo</button></div>
 </section>
 <section id="records" hidden><button id="back" class="alt">Back</button><input id="search" type="search" placeholder="Search donor name" aria-label="Search donor name"><div id="list"></div></section>
 <button id="out" class="alt" hidden>Log out</button>
 </main>
-<div id="viewer" hidden><img id="big" alt="Photo" referrerpolicy="no-referrer"><button id="close">✕</button><button id="prev">‹</button><button id="next">›</button><a id="dl" rel="noopener">⬇ Download</a><button id="del" hidden>Delete</button></div>
+<div id="viewer" hidden><img id="big" alt="Photo" referrerpolicy="no-referrer"><button id="close">✕</button><button id="prev">‹</button><button id="next">›</button><a id="dl" rel="noopener">⬇ Download</a><button id="del" hidden aria-label="Delete photo" title="Delete">🗑</button></div>
 <script>
 // ===== EDIT THESE TWO =====
 const API = 'https://script.google.com/macros/s/AKfycbxX4cI14XBM2xcoN2tq2StIbF1iQOOgaZbNFTefHMRYnpIqs-83TWg8DpsKBqSBnHDI/exec';
@@ -181,22 +181,23 @@ function card(r) {
   const paid = el('input', {inputMode:'decimal', value:had ? '' : r.received});
   const no = el('input', {maxLength:30, value:nextNo()});
   const date = el('input', {type:'date'});
-  const by = el('select', {}, ...['', ...makers].map(m => el('option', {value:m, textContent:m || 'Select'})));
-  const full = el('button', {type:'button', className:'alt', textContent:'Full pending paid (₹' + due + ')', onclick:() => paid.value = due});
+  const full = el('button', {type:'button', className:'alt', textContent:'Full pending paid (₹' + due + ')', onclick:() => { paid.value = due; check(); }});
   const save = el('button', {type:'button', textContent:'Save receipt', onclick:() => run(save, async () => {
-    const res = await api('update', {serial:r.serial, received:paid.value.trim(), receiptNo:no.value.trim(), date:date.value, by:by.value});
+    const res = await api('update', {serial:r.serial, received:paid.value.trim(), receiptNo:no.value.trim(), date:date.value});
     Object.assign(r, {received:res.received, receiptNo:res.receiptNo});
     say('Saved: ' + r.name + '. Pending ₹' + pending(r));
     render();
     window.scrollTo(0, 0);
   })});
+  const check = () => save.disabled = !(paid.value.trim() && no.value.trim() && date.value);
+  paid.oninput = no.oninput = date.oninput = date.onchange = check;
+  check();
   return el('article', {},
     el('strong', {textContent:'Sr. No. ' + r.serial + ': ' + r.name + ', ₹' + r.amount}),
     el('p', {textContent:'Paid ₹' + (r.amount - due) + ', Pending ₹' + due + (had ? ' (Receipt: ' + had + ')' : '')}),
     el('label', {}, 'Amount received now', paid), full,
     el('label', {}, 'Receipt no.', no),
-    el('label', {}, 'Receipt date', date),
-    el('label', {}, 'Receipt generated by', by), save);
+    el('label', {}, 'Receipt date', date), save);
 }
 function render() {
   const q = $('search').value.trim().toLowerCase();
@@ -231,7 +232,8 @@ const thumb = (id, w) => 'https://lh3.googleusercontent.com/d/' + id + '=w' + w;
 // full screen viewer inside the app
 function view(i) {  at = (i + photoIds.length) % photoIds.length; $('big').src = thumb(photoIds[at], 1600); $('dl').href = 'https://drive.google.com/uc?export=download&id=' + photoIds[at]; $('viewer').hidden = false; }
 $('del').onclick = async () => { if (await removePhotos([photoIds[at]])) $('viewer').hidden = true; };
-$('sel').onclick = () => { selecting = !selecting; picked.clear(); document.querySelectorAll('.picked').forEach(x => x.classList.remove('picked')); updateBar(); };
+$('addPhotos').onclick = () => $('files').click();
+$('sel').onclick = () => { selecting = false; picked.clear(); document.querySelectorAll('.picked').forEach(x => x.classList.remove('picked')); updateBar(); };
 $('delSel').onclick = () => removePhotos([...picked]);
 $('close').onclick = () => $('viewer').hidden = true;
 $('prev').onclick = () => view(at - 1);
@@ -242,9 +244,8 @@ $('viewer').ontouchend = e => { const d = e.changedTouches[0].clientX - startX; 
 let admin = false, selecting = false;
 const picked = new Set();
 function updateBar() {
-  $('bar').hidden = !admin;
-  $('sel').textContent = selecting ? 'Cancel' : 'Select photos';
-  $('delSel').hidden = !selecting;
+  if (!admin) selecting = false;
+  $('bar').hidden = !selecting;
   $('delSel').disabled = !picked.size;
   $('delSel').textContent = 'Delete selected (' + picked.size + ')';
   $('photos').classList.toggle('selecting', selecting);
@@ -262,11 +263,18 @@ async function removePhotos(ids) {
 async function loadPhotos() {
   const r = await api('photos');
   photoIds = r.ids;
-  $('del').hidden = $('delHint').hidden = !r.admin;
-  picked.clear(); admin = r.admin; updateBar();
+  admin = r.admin && !$('galBack').hidden; // never on the front page
+  $('del').hidden = !admin; picked.clear(); updateBar();
   $('photos').replaceChildren(...r.ids.map((id, i) => {
     const box = el('div', {}, el('img', {referrerPolicy:'no-referrer', loading:'lazy', alt:'Gallery photo', src:thumb(id, 400),
       onclick:() => { if (!selecting) return view(i); picked.has(id) ? picked.delete(id) : picked.add(id); box.classList.toggle('picked'); updateBar(); }}));
+    let timer, held = false;
+    const img = box.firstChild;
+    img.onpointerdown = () => { held = false; if (admin && !selecting) timer = setTimeout(() => { held = selecting = true; picked.add(id); box.classList.add('picked'); updateBar(); }, 600); };
+    img.onpointerup = img.onpointerleave = img.onpointercancel = () => clearTimeout(timer);
+    img.oncontextmenu = e => { if (admin) e.preventDefault(); };
+    const open = img.onclick;
+    img.onclick = () => held ? held = false : open();
     if (admin) box.append(el('button', {type:'button', className:'x', textContent:'✕', title:'Delete photo', onclick:() => removePhotos([id])}));
     return box;
   }));
